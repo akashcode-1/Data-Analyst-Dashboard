@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Technova Revenue Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #08101f;
+            --panel: rgba(14, 27, 44, 0.95);
+            --panel-soft: rgba(24, 45, 81, 0.92);
+            --text: #f3f7ff;
+            --muted: #9bb3d4;
+            --accent: #51d5ff;
+            --accent-2: #5c8dff;
+            --shadow: 0 20px 80px rgba(2, 14, 30, 0.4);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top, rgba(81, 213, 255, 0.15), transparent 28%),
+                        radial-gradient(circle at bottom right, rgba(92, 141, 255, 0.14), transparent 20%),
+                        linear-gradient(180deg, #04101f 0%, #08101f 100%);
+            color: var(--text);
+        }
+
+        .dashboard {
+            width: min(1200px, calc(100% - 32px));
+            margin: 0 auto;
+            padding: 32px 0 64px;
+        }
+
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            align-items: flex-end;
+            justify-content: space-between;
+            margin-bottom: 32px;
+        }
+
+        .brand {
+            max-width: 640px;
+        }
+
+        .brand h1 {
+            margin: 0;
+            font-size: clamp(2.2rem, 3vw, 3.4rem);
+            letter-spacing: -0.04em;
+        }
+
+        .brand p {
+            margin: 16px 0 0;
+            line-height: 1.75;
+            color: var(--muted);
+            font-size: 1rem;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+            width: 100%;
+            max-width: 520px;
+        }
+
+        .stat-card {
+            padding: 18px 20px;
+            border-radius: 24px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.01));
+            border: 1px solid rgba(255,255,255,0.08);
+            backdrop-filter: blur(18px);
+            box-shadow: var(--shadow);
+        }
+
+        .stat-card span {
+            display: block;
+            font-size: 0.9rem;
+            color: var(--muted);
+            margin-bottom: 10px;
+        }
+
+        .stat-card strong {
+            display: block;
+            font-size: 1.45rem;
+            line-height: 1.1;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 28px;
+            align-items: stretch;
+        }
+
+        .panel {
+            border-radius: 32px;
+            padding: 28px;
+            background: var(--panel);
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .panel-header h2 {
+            margin: 0;
+            font-size: 1.3rem;
+        }
+
+        .panel-header .badge {
+            padding: 8px 14px;
+            border-radius: 999px;
+            background: rgba(81, 213, 255, 0.14);
+            color: var(--accent);
+            font-size: 0.92rem;
+            font-weight: 600;
+        }
+
+        .chart-card {
+            width: 100%;
+            min-height: 420px;
+        }
+
+        .revenue-3d {
+            position: relative;
+            perspective: 1200px;
+            min-height: 460px;
+        }
+
+        .revenue-3d .card {
+            position: absolute;
+            inset: 0;
+            border-radius: 32px;
+            background: linear-gradient(135deg, rgba(50, 102, 255, 0.9), rgba(1, 28, 56, 0.95));
+            overflow: hidden;
+            transform-style: preserve-3d;
+            animation: float 8s ease-in-out infinite;
+            border: 1px solid rgba(255,255,255,0.08);
+            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.35);
+        }
+
+        .revenue-3d .card::before,
+        .revenue-3d .card::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: radial-gradient(circle at top left, rgba(255,255,255,0.25), transparent 25%),
+                        radial-gradient(circle at bottom right, rgba(255,255,255,0.12), transparent 22%);
+        }
+
+        .revenue-3d .card-inner {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            height: 100%;
+            display: grid;
+            grid-template-rows: auto 1fr;
+            gap: 22px;
+            padding: 28px;
+        }
+
+        .revenue-3d .top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .revenue-3d .top .label {
+            color: var(--accent);
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        .revenue-3d .top .value {
+            font-size: 1.9rem;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+        }
+
+        .bars {
+            position: relative;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            align-items: end;
+            height: 240px;
+        }
+
+        .bar {
+            position: relative;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+
+        .bar span {
+            display: block;
+            height: var(--bar-height, 40%);
+            border-radius: 24px 24px 0 0;
+            background: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(255,255,255,0.35));
+            box-shadow: inset 0 10px 30px rgba(255,255,255,0.25);
+            transition: height 0.8s ease;
+        }
+
+        .bar label {
+            margin-top: 12px;
+            text-align: center;
+            font-size: 0.9rem;
+            color: rgba(255,255,255,0.8);
+        }
+
+        .revenue-3d .summary {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .metric {
+            padding: 18px;
+            background: rgba(255,255,255,0.07);
+            border-radius: 22px;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .metric strong {
+            display: block;
+            font-size: 1.35rem;
+            margin-bottom: 6px;
+        }
+
+        .metric small {
+            color: var(--muted);
+        }
+
+        .footer-notes {
+            margin-top: 16px;
+            color: var(--muted);
+            font-size: 0.96rem;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: rotateX(8deg) rotateY(-12deg) translateY(0px); }
+            50% { transform: rotateX(10deg) rotateY(12deg) translateY(-14px); }
+        }
+
+        @media (max-width: 920px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stats {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 620px) {
+            .header {
+                align-items: flex-start;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+
+            .revenue-3d .card {
+                transform: none;
+                animation: none;
+            }
+
+            .revenue-3d {
+                min-height: 360px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="dashboard">
+        <section class="header">
+            <div class="brand">
+                <h1>Technova Revenue Dashboard</h1>
+                <p>Monitor monthly performance with an animated 3D revenue panel and interactive bar chart for the latest product business lines.</p>
+            </div>
+            <div class="stats">
+                <article class="stat-card">
+                    <span>Monthly Revenue</span>
+                    <strong>$1.26M</strong>
+                </article>
+                <article class="stat-card">
+                    <span>Revenue Growth</span>
+                    <strong>+17.8%</strong>
+                </article>
+                <article class="stat-card">
+                    <span>Projected Q2</span>
+                    <strong>$4.9M</strong>
+                </article>
+            </div>
+        </section>
+
+        <section class="main-grid">
+            <article class="panel revenue-3d">
+                <div class="card">
+                    <div class="card-inner">
+                        <div class="top">
+                            <div>
+                                <span class="label">Technova Revenue</span>
+                                <div class="value">$1,263,400</div>
+                            </div>
+                            <div class="badge">2026 Q2</div>
+                        </div>
+
+                        <div class="bars">
+                            <div class="bar" style="--bar-height: 85%;"><span></span><label>Jan</label></div>
+                            <div class="bar" style="--bar-height: 72%;"><span></span><label>Feb</label></div>
+                            <div class="bar" style="--bar-height: 95%;"><span></span><label>Mar</label></div>
+                            <div class="bar" style="--bar-height: 88%;"><span></span><label>Apr</label></div>
+                        </div>
+
+                        <div class="summary">
+                            <div class="metric">
+                                <strong>$380K</strong>
+                                <small>Software subscription</small>
+                            </div>
+                            <div class="metric">
+                                <strong>$225K</strong>
+                                <small>Consulting & services</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <p class="footer-notes">The animated 3D card highlights active bookings and revenue strength at a glance.</p>
+            </article>
+
+            <article class="panel chart-card">
+                <div class="panel-header">
+                    <h2>Revenue by Segment</h2>
+                    <span class="badge">Monthly trend</span>
+                </div>
+                <canvas id="revenueChart" aria-label="Monthly revenue bar chart" role="img"></canvas>
+            </article>
+        </section>
+    </main>
+
+    <script>
+        const ctx = document.getElementById('revenueChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                datasets: [
+                    {
+                        label: 'Product Sales',
+                        data: [350, 280, 420, 390, 430, 485],
+                        backgroundColor: 'rgba(81, 213, 255, 0.82)',
+                        borderRadius: 12,
+                        maxBarThickness: 36,
+                    },
+                    {
+                        label: 'Consulting',
+                        data: [210, 190, 240, 220, 250, 270],
+                        backgroundColor: 'rgba(92, 141, 255, 0.72)',
+                        borderRadius: 12,
+                        maxBarThickness: 36,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                layout: {
+                    padding: { top: 16, right: 8, bottom: 8, left: 8 }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#c4d5f4' }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(255,255,255,0.08)',
+                            borderDash: [4, 6]
+                        },
+                        ticks: {
+                            color: '#c4d5f4',
+                            callback: value => '$' + value + 'k'
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: '#d7e4ff',
+                            boxWidth: 14,
+                            padding: 16
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(6, 15, 35, 0.96)',
+                        titleColor: '#ffffff',
+                        bodyColor: '#e7f1ff',
+                        borderColor: 'rgba(81, 213, 255, 0.4)',
+                        borderWidth: 1,
+                        callbacks: {
+                            label: context => context.dataset.label + ': $' + context.parsed.y + 'k'
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
